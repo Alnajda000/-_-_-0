@@ -1,0 +1,156 @@
+import pygame
+import random
+import sys
+
+pygame.init()
+
+# إعدادات الشاشة
+WIDTH, HEIGHT = 800, 600
+win = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("الطالب يلتهم الكلمات الصحيحة – النجدة")
+
+# الألوان
+WHITE = (255, 255, 255)
+BLACK = (0, 0, 0)
+GREEN = (0, 200, 0)
+RED = (200, 0, 0)
+BLUE = (0, 0, 255)
+
+# الأصوات (يمكن استبدالها أو التعليق إذا لا توجد ملفات صوتية)
+try:
+    correct_sound = pygame.mixer.Sound("correct.wav")
+    wrong_sound = pygame.mixer.Sound("wrong.wav")
+except:
+    correct_sound = None
+    wrong_sound = None
+
+# إعداد اللاعب
+player_img = pygame.Surface((60, 60))
+player_img.fill(BLUE)
+player_x = WIDTH // 2
+player_y = HEIGHT - 80
+player_speed = 7
+
+# قائمة الكلمات الـ50 مع emojis – كل كلمة مختلفة تماما
+words_list = [
+    ("قط", "🐱"), ("نمر", "🐯"), ("فهد", "🐆"), ("أسد", "🦁"), ("كلب", "🐶"),
+    ("سمكة", "🐟"), ("فراشة", "🦋"), ("طائرة", "✈️"), ("سيارة", "🚗"), ("دراجة", "🚲"),
+    ("كرسي", "🪑"), ("سرير", "🛏️"), ("كتاب", "📚"), ("دفتر", "📓"), ("قلم", "✏️"),
+    ("حقيبة", "🎒"), ("صندوق", "📦"), ("ضوء", "💡"), ("جدار", "🧱"), ("باب", "🚪"),
+    ("نافذة", "🪟"), ("ساعة", "⏰"), ("نظارة", "👓"), ("هاتف", "📱"), ("لوحة", "🖼️"),
+    ("حذاء", "👟"), ("قبعة", "🎩"), ("شجرة", "🌳"), ("زهرة", "🌸"), ("تفاحة", "🍎"),
+    ("موز", "🍌"), ("عنب", "🍇"), ("خوخ", "🍑"), ("فراولة", "🍓"), ("بطة", "🦆"),
+    ("أرنب", "🐇"), ("حصان", "🐎"), ("بقرة", "🐄"), ("خروف", "🐑"), ("جمل", "🐫"),
+    ("سفينة", "🚢"), ("قارب", "🛶"), ("جبل", "⛰️"), ("بحر", "🌊"), ("غيوم", "☁️"),
+    ("شمس", "☀️"), ("نجمة", "⭐"), ("قمر", "🌙"), ("كرة", "⚽"), ("دراجة-نارية", "🏍️")
+]
+
+# ترتيب الكلمات عشوائي للجلسة الحالية
+session_words = random.sample(words_list, len(words_list))
+fall_speed = 3
+words = []
+
+# النقاط
+score = 0
+font = pygame.font.SysFont(None, 40)
+
+# شعار المشروع ثابت
+small_font = pygame.font.SysFont(None, 25)
+project_name = small_font.render("النجدة للخدمات التعليمية", True, BLUE)
+
+# عرض النتيجة النهائية
+def show_result(score):
+    win.fill(WHITE)
+    if score <= 50:
+        msg = "حاول أكثر! يمكنك أن تكون بطل القراءة!"
+        color = RED
+    elif score <= 80:
+        msg = "رائع! لديك مهارات قراءة جيدة!"
+        color = BLUE
+    else:
+        msg = "ممتاز! أنت بطل الكلمات الصحيحة! 🎉"
+        color = GREEN
+    text = font.render(f"نقاطك: {score}", True, BLACK)
+    msg_text = font.render(msg, True, color)
+    win.blit(text, (WIDTH//2 - text.get_width()//2, HEIGHT//2 - 50))
+    win.blit(msg_text, (WIDTH//2 - msg_text.get_width()//2, HEIGHT//2))
+    pygame.display.update()
+    pygame.time.delay(5000)
+    pygame.quit()
+    sys.exit()
+
+# إعداد كلمة البداية
+current_word, current_emoji = session_words.pop()
+emoji_font = pygame.font.SysFont(None, 100)
+
+# اللعبة الرئيسية
+clock = pygame.time.Clock()
+run = True
+add_word_event = pygame.USEREVENT + 1
+pygame.time.set_timer(add_word_event, 1500)
+
+while run:
+    clock.tick(60)
+    win.fill(WHITE)
+
+    # رسم الشعار
+    win.blit(project_name, (10, 10))
+
+    # رسم اللاعب
+    win.blit(player_img, (player_x, player_y))
+
+    # رسم emoji الكلمة
+    emoji_text = emoji_font.render(current_emoji, True, BLACK)
+    win.blit(emoji_text, (WIDTH//2 - 50, 100))
+
+    # التعامل مع الأحداث
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            run = False
+        if event.type == add_word_event and session_words:
+            word_pair = session_words.pop()
+            word_x = random.randint(50, WIDTH-150)
+            words.append([word_pair[0], word_pair[1], word_x, 0])
+
+    # تحريك اللاعب
+    keys = pygame.key.get_pressed()
+    if keys[pygame.K_LEFT] and player_x > 0:
+        player_x -= player_speed
+    if keys[pygame.K_RIGHT] and player_x < WIDTH - 60:
+        player_x += player_speed
+
+    # تحريك الكلمات والتقاطها
+    for word in words[:]:
+        word_text, word_emoji, word_x, word_y = word
+        color = GREEN if word_text == current_word else RED
+        text_render = font.render(word_text, True, color)
+        win.blit(text_render, (word_x, word_y))
+        word[3] += fall_speed
+
+        # التقاط الكلمة
+        if player_y < word_y + 30 < player_y + 60 and player_x < word_x + text_render.get_width() and player_x + 60 > word_x:
+            if word_text == current_word:
+                score += 10
+                if correct_sound: correct_sound.play()
+            else:
+                score -= 5
+                if wrong_sound: wrong_sound.play()
+            words.remove(word)
+            if session_words:
+                current_word, current_emoji = session_words.pop()
+
+        # إزالة الكلمات التي تجاوزت أسفل الشاشة
+        elif word_y > HEIGHT:
+            words.remove(word)
+
+    # رسم النقاط
+    score_text = font.render(f"نقاط: {score}", True, BLACK)
+    win.blit(score_text, (10, 40))
+
+    # إنهاء اللعبة عند انتهاء الكلمات أو الوصول للنقاط القصوى
+    if score >= 100 or score <= -20 or (not session_words and not words):
+        show_result(score)
+
+    pygame.display.update()
+
+pygame.quit()
